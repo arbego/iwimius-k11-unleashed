@@ -11,6 +11,7 @@ import hashlib
 from .common import ROOT, K11Error, check_backup, checked_file, profile, read_json, run, sha, write_json
 
 JADX_SHA256 = '966d314282d95ff7c72f597bb9c744999856666a3b856575e3c035a9c12a0b65'
+JADX_UPSTREAM_SHA256 = 'fe3e12c45acf75f92369685fd02d1d7a7323385dc725680a9b98a0dac0ea554b'
 
 
 def load_module(path):
@@ -51,7 +52,7 @@ class Tools:
         for key in ['jadx_jar', 'android_jar', 'zipalign', 'apksigner_jar', 'signing_key', 'signing_cert']:
             setattr(self, key, find(key))
         self.vdex_extractor = find('vdex_extractor') if config.get('vdex_extractor') else None
-        if sha(self.jadx_jar) != JADX_SHA256:
+        if sha(self.jadx_jar) not in [JADX_SHA256, JADX_UPSTREAM_SHA256]:
             raise K11Error('Use the pinned JADX 1.5.6 all-in-one JAR. Its hash does not match.')
         der = ssl.PEM_cert_to_DER_cert(self.signing_cert.read_text(encoding='ascii'))
         if hashlib.sha256(der).hexdigest() != profile()['certificate_sha256']:

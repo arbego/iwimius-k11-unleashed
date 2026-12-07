@@ -7,7 +7,7 @@
     "quiet-mode",
     "game-mode"
   ],
-  "python_guard_tests": 35,
+  "python_guard_tests": 48,
   "signed_packages": [
     "installer",
     "launcher",
@@ -29,5 +29,10 @@
   "bundled_aptoide_tv_original_signature": "verified",
   "aptoide_public_port_device_installation_performed": false,
   "aptoide_cli_fake_device_tests": 9,
+  "bootstrap_tests": 13,
+  "bootstrap_local_components_checked": "macOS with existing native dependencies",
+  "bootstrap_system_package_installation_performed": false,
+  "bootstrap_official_jadx_full_build": "all three APKs passed signature and content checks",
+  "bootstrap_debian_native_execution_checked": false,
   "vdex_extractor_source_revision": "78f283b60ab6991fa27eeaff7d7be16409401c08"
 }

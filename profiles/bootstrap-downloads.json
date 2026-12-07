@@ -1,0 +1,45 @@
+{
+  "android_license": "https://developer.android.com/studio/terms",
+  "android_metadata": "https://dl.google.com/android/repository/repository2-1.xml",
+  "jadx_release": "https://github.com/skylot/jadx/releases/tag/v1.5.6",
+  "vdex_repository": "https://github.com/anestisb/vdexExtractor.git",
+  "vdex_revision": "78f283b60ab6991fa27eeaff7d7be16409401c08",
+  "archives": {
+    "jadx": {
+      "url": "https://github.com/skylot/jadx/releases/download/v1.5.6/jadx-1.5.6.zip",
+      "sha256": "545ea2be9c242511bc145755cf4bda2485ade42966e096f8b4d3da2a230e8974",
+      "prefix": "",
+      "target": "jadx-1.5.6"
+    },
+    "platform": {
+      "url": "https://dl.google.com/android/repository/platform-28_r06.zip",
+      "sha256": "8452dbbf9668a428abb243c4f02a943b7aa83af3cca627629a15c4c09f28e7bd",
+      "prefix": "android-9",
+      "target": "android-sdk/platforms/android-28"
+    },
+    "build-mac": {
+      "url": "https://dl.google.com/android/repository/build-tools_r34-macosx.zip",
+      "sha256": "76bf668fe037b1a69197e298ddae5633d4d7f0f41af7ed17e537c80c1ed8a6f3",
+      "prefix": "android-14",
+      "target": "android-sdk/build-tools/34.0.0"
+    },
+    "build-linux": {
+      "url": "https://dl.google.com/android/repository/build-tools_r34-linux.zip",
+      "sha256": "e858c4b60069d0431051b225d384413b1643e1289b00a4825aed347f25bd510f",
+      "prefix": "android-14",
+      "target": "android-sdk/build-tools/34.0.0"
+    },
+    "adb-mac": {
+      "url": "https://dl.google.com/android/repository/platform-tools_r37.0.3-darwin.zip",
+      "sha256": "df21339b9371fef9b19264404338dc686f59a88a1dce634b963da344909001d6",
+      "prefix": "platform-tools",
+      "target": "android-sdk/platform-tools"
+    },
+    "adb-linux": {
+      "url": "https://dl.google.com/android/repository/platform-tools_r37.0.3-linux.zip",
+      "sha256": "214548146cadb2ca3508143d8a1d4be4c59de5bb837253e3ede89ed74cf450d1",
+      "prefix": "platform-tools",
+      "target": "android-sdk/platform-tools"
+    }
+  }
+}

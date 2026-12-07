@@ -40,10 +40,16 @@ See [Compatibility](docs/compatibility.md) for the exact limits.
 Read [Setup](docs/setup.md) first. Then read [Build and install](docs/install.md).
 
 ```sh
+python k11.py bootstrap
 python k11.py features
 python k11.py status --serial PROJECTOR_IP:5555
 python k11.py aptoide install --serial PROJECTOR_IP:5555
 ```
+
+Bootstrap uses brew on macOS and apt on Debian-based Linux.
+It installs the local tools and writes their paths to `local/tools.json`.
+The first interactive run offers setup if no local tool configuration exists.
+Use `bootstrap --dry-run` to review the plan.
 
 The `status` and `backup` commands do not change the device.
 The `build` command works on local files.

@@ -48,6 +48,7 @@ python k11.py build --backup local/backup --tools local/tools.json --features FE
 ```
 
 Use a new empty output directory.
+After bootstrap, `--tools local/tools.json` is optional.
 The builder always starts from the verified factory files.
 It combines the selected features in a fixed order.
 It does not patch an unknown installed update.

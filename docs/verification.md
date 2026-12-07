@@ -5,7 +5,7 @@ Those files remain outside Git.
 
 | Check | Result |
 | --- | --- |
-| Python deployment and rollback checks | 35 passed |
+| Python deployment, bootstrap, and rollback checks | 48 passed |
 | Full build with all four source patch names | Passed on macOS |
 | Installer, launcher, and settings APK signatures | Passed |
 | Signing certificate match | Passed |
@@ -18,6 +18,9 @@ Those files remain outside Git.
 | Widevine vendor script syntax | Passed |
 | Bundled Aptoide TV APK against saved download hash | Exact match |
 | Bundled Aptoide TV original Android signature | Passed |
+| Bootstrap archive extraction and vdexExtractor build | Passed on macOS with existing native tools |
+| Full build with the official JADX release JAR | Passed for all three APKs |
+| macOS brew and Debian apt plans | Checked with fake package commands |
 
 The [local validation record](../checks/local-validation.json) contains no device identifiers or local paths.
 
@@ -45,3 +48,15 @@ That projector already has the working library from the original installation.
 The bundled Aptoide APK is the original saved build, with its original signer.
 It was not reinstalled during publication.
 The new Aptoide CLI was checked with a fake device. No projector changes were made.
+
+The suite also includes 13 bootstrap checks.
+They cover first-run choices, dry runs, host selection, archive paths, checksums, and configuration backups.
+Help and device dry runs do not trigger setup.
+Failed tool validation preserves the previous tool configuration.
+
+Bootstrap's local archive and compiler stages were checked on macOS with existing native dependencies.
+No brew or apt package installation was performed during this check.
+The official upstream JADX JAR built all three app updates successfully.
+Both its hash and the earlier Homebrew JAR hash are allowed explicitly.
+Linux archives were downloaded and checked against the pinned values.
+Debian package installation and a native Linux build still need user checks.
