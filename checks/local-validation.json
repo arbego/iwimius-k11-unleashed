@@ -16,11 +16,17 @@
   "signature_and_zip_content_checks": "passed",
   "factory_inputs_from_private_owner_backup": true,
   "device_installation_performed_for_public_port": false,
-  "public_apk_or_firmware_assets": false,
+  "public_third_party_apk_assets": true,
+  "public_stock_system_apk_assets": false,
+  "public_firmware_image_assets": false,
   "bundled_public_development_key_pair_matches_upstream": true,
   "bundled_signing_apk_smoke_test": "v1, v2, v3 and stock certificate verified",
   "bundled_widevine_library_matches_upstream": true,
   "widevine_public_port_device_installation_performed": false,
   "widevine_shell_syntax": "passed",
+  "bundled_aptoide_tv_version": "5.1.3",
+  "bundled_aptoide_tv_matches_saved_download": true,
+  "bundled_aptoide_tv_original_signature": "verified",
+  "aptoide_public_port_device_installation_performed": false,
   "vdex_extractor_source_revision": "78f283b60ab6991fa27eeaff7d7be16409401c08"
 }

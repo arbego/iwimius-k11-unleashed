@@ -11,7 +11,8 @@ ROOT = Path(__file__).resolve().parent.parent
 PUBLIC_FILES = {
     'signing/proculus/platform.pk8': 'f24056fe406bc0b609e34b8ca2b23f9bef52401712f212ad438bba976791945b',
     'signing/proculus/platform.x509.pem': '29873cf3837dd45d61cd0e7bcb37c75306f4f2e63d7e46956c8a5640e70019e6',
-    'third_party/widevine/bullhead/libwvdrmengine.so': '77f9a0218aac547cbf6d88b19508671d97aa5e36ab7cf15c881026c13489073a'
+    'third_party/widevine/bullhead/libwvdrmengine.so': '77f9a0218aac547cbf6d88b19508671d97aa5e36ab7cf15c881026c13489073a',
+    'third_party/aptoide-tv/aptoide-tv-5.1.3.apk': '9118ef8d92dec8629ce8e3440b536c2975dcfdc068ae220b504304ad9da2c74d'
 }
 BLOCKED = {'.apk', '.apks', '.xapk', '.img', '.gz', '.zip', '.jar', '.dex', '.vdex',
            '.odex', '.so', '.class', '.pk8', '.pem', '.p12', '.jks', '.keystore'}

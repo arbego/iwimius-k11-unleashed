@@ -27,3 +27,4 @@ __pycache__/
 !/signing/proculus/platform.pk8
 !/signing/proculus/platform.x509.pem
 !/third_party/widevine/bullhead/libwvdrmengine.so
+!/third_party/aptoide-tv/aptoide-tv-5.1.3.apk

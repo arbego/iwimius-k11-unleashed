@@ -3,8 +3,9 @@
 Add functions to the stock iWimius K11 apps and enable Widevine L3.
 App updates keep the factory APK files intact. The optional L3 installation adds one vendor library.
 
-This project supplies patch source, local tools, the tested Widevine library, and the published Proculus development signing pair.
-It does not supply firmware images, vendor APKs, or device provisioning data.
+This project supplies patch source, local tools, Aptoide TV, and the tested Widevine library.
+It also includes the published Proculus development signing pair.
+It does not supply firmware images, stock system APKs, or device provisioning data.
 
 ## Features
 
@@ -13,6 +14,7 @@ It does not supply firmware images, vendor APKs, or device provisioning data.
 - [Persistent Quiet Mode](docs/quiet-mode.md)
 - [Native HDMI Game Mode with keystone correction](docs/game-mode.md)
 - [Widevine L3 support](docs/widevine.md)
+- [Aptoide TV app store](docs/aptoide-tv.md)
 
 ## Supported device
 

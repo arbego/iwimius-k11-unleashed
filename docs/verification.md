@@ -16,6 +16,8 @@ Those files remain outside Git.
 | Bundled Widevine library against fresh public source | Exact match |
 | Bundled library SHA-256 and ARM32 ELF header | Passed |
 | Widevine vendor script syntax | Passed |
+| Bundled Aptoide TV APK against saved download hash | Exact match |
+| Bundled Aptoide TV original Android signature | Passed |
 
 The [local validation record](../checks/local-validation.json) contains no device identifiers or local paths.
 
@@ -34,7 +36,9 @@ Widevine checks include compressed backups, live partition hashes, mount restric
 It does not replace physical remote tests.
 
 The 13 app tests remain unchanged. The suite adds 13 Widevine checks.
-The source scan permits only the exact public signing pair and Widevine library hashes.
+The source scan permits only the exact public signing pair, Widevine library, and Aptoide TV APK hashes.
 Other keys, libraries, device backups, and private records remain excluded.
 The public Widevine installer was not run on the development projector.
 That projector already has the working library from the original installation.
+The bundled Aptoide APK is the original saved build, with its original signer.
+It was not reinstalled during publication.
