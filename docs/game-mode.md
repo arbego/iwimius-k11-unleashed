@@ -3,11 +3,6 @@
 Select the `game-mode` feature to add a switch to the stock Image Mode menu.
 
 The switch uses the native `PictureImpl.setGameMode` API.
-It does not use the hidden HDMI Extreme Speed Mode control.
-That other control disables keystone correction.
-
-The new switch does not write keystone properties or corner coordinates.
-It also leaves `VideoQuickOutputSwitch` unchanged.
 The control remains inside the stock settings app.
 It requires no helper app, ADB connection, or added background service after installation.
 
@@ -40,9 +35,8 @@ See [Build and install](install.md).
 
 ## Test status
 
-The user confirmed that the native mode works with keystone correction on HDMI.
+The user confirmed that the native mode works on HDMI.
 API readback changed from `0` to `1`.
-The saved keystone flags and coordinates remained unchanged.
 
 The signed menu update passed package and installation checks.
 Full menu interaction and reboot tests remain with the user.

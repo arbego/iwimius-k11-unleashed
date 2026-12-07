@@ -15,7 +15,7 @@ It does not supply firmware images, stock system APKs, or device provisioning da
 - [Stock launcher app row](docs/launcher.md)
 - [Split-APK installation repair](docs/installer.md)
 - [Persistent Quiet Mode](docs/quiet-mode.md)
-- [Native HDMI Game Mode with keystone correction](docs/game-mode.md)
+- [Native HDMI Game Mode](docs/game-mode.md)
 - [Widevine L3 support](docs/widevine.md)
 - [Aptoide TV app store](docs/aptoide-tv.md)
 

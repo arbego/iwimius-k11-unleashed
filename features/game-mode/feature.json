@@ -4,5 +4,5 @@
   "packages": [
     "settings"
   ],
-  "description": "Add native HDMI Game Mode to Image Mode without disabling keystone correction."
+  "description": "Add native HDMI Game Mode to the stock Image Mode menu."
 }
