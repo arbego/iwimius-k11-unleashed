@@ -1,5 +1,8 @@
 # iWimius K11 Unleashed
 
+> **Already unlocked:** The iWimius K11 on firmware **V1.0.0.94** already provides full root access through ADB with `su 0`.
+> No root exploit or additional unlocking step is required for the changes in this project.
+
 Add functions to the stock iWimius K11 apps and enable Widevine L3.
 App updates keep the factory APK files intact. The optional L3 installation adds one vendor library.
 
