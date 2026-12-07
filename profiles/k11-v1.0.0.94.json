@@ -1,0 +1,45 @@
+{
+  "id": "k11-v1.0.0.94",
+  "firmware": "V1.0.0.94",
+  "certificate_sha256": "2d370c21f5dfd553d2a796314b70925fb38adeef90864c920bbbbb12887d3522",
+  "identity": {
+    "ro.build.version.sdk": "28",
+    "ro.product.name": "KKHi3751V352FPC",
+    "ro.product.model": "Projectoer V352",
+    "ro.konka.main.softcode": "99022610",
+    "ro.konka.panel.softcode": "99022611"
+  },
+  "packages": {
+    "launcher": {
+      "package": "com.yaber.tvlauncher",
+      "factory_path": "/system/app/launcher_pc_k11/launcher_pc_k11.apk",
+      "apk_sha256": "a982fbe2839de0efcf3daa8a60dff632b86b162a27563b02c172364cfdb1e12f",
+      "vdex_path": "/system/app/launcher_pc_k11/oat/arm/launcher_pc_k11.vdex",
+      "vdex_sha256": "5b227e90fbd2d9af3bc6571c1a702ed0186c54931dfd069142886ccc0fc62b48",
+      "dex_count": 12,
+      "version_code": 29,
+      "min_sdk": 26,
+      "uid": 1000
+    },
+    "settings": {
+      "package": "com.yaber.tvsettings",
+      "factory_path": "/system/app/settings_pc_k11/settings_pc_k11.apk",
+      "apk_sha256": "97effde07f4767a20a1e5acb5fddfe3dcaff5d50edd2ca6063b8eeb795b910a7",
+      "vdex_path": "/system/app/settings_pc_k11/oat/arm/settings_pc_k11.vdex",
+      "vdex_sha256": "960b2279f4993644d9a8d555ff99338bc3a763ed73b5c02b2b049a5f9c687125",
+      "dex_count": 8,
+      "version_code": 45,
+      "min_sdk": 27,
+      "uid": 1000
+    },
+    "installer": {
+      "package": "com.android.packageinstaller",
+      "factory_path": "/system/priv-app/KKPackageInstaller/KKPackageInstaller.apk",
+      "apk_sha256": "9201932758f28b8468aaac55e5a67d73d42fc0251577ce751e28cc98d196d4b7",
+      "dex_count": 1,
+      "version_code": 100203,
+      "min_sdk": 17,
+      "uid": 1000
+    }
+  }
+}
