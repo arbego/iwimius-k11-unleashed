@@ -7,6 +7,7 @@ This project supplies patch source and local tools. It does not supply firmware,
 ## Features
 
 - [Stock launcher app row](docs/launcher.md)
+- [Split-APK installation repair](docs/installer.md)
 
 ## Supported device
 

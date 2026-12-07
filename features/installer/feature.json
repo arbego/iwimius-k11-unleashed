@@ -1,0 +1,8 @@
+{
+  "name": "installer",
+  "order": 10,
+  "packages": [
+    "installer"
+  ],
+  "description": "Repair confirmation of package installation sessions with split APKs."
+}
