@@ -21,6 +21,17 @@ It keeps the stock settings buttons and remote controls.
 Press Back to cancel the move.
 The launcher stores the order in its private app preferences.
 
+## Remove an app
+
+1. Hold OK to select a tile for a move.
+2. Press Up when the trash icon is visible.
+3. Read the stock uninstall dialog.
+4. Confirm removal only if the correct app is shown.
+
+Aptoide tiles have no trash icon.
+The launcher also checks the app type before it opens the uninstaller.
+It does not remove an app without the stock confirmation dialog.
+
 ## Build
 
 ```sh
@@ -37,3 +48,6 @@ These checks used the supported K11 firmware.
 
 The reordering code was built and installed on the development device.
 A complete remote test of reordering remains with the user.
+
+The uninstall control was built and installed.
+Its confirmation and removal steps still need user tests.

@@ -12,6 +12,7 @@ import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -43,6 +44,7 @@ public final class AppRow {
     private static final int ROW_ID = 0x00d11001;
     private static final int TILE_ID_BASE = 0x00d11100;
     private static final int PURPLE = 0xff6a60ff;
+    private static final int TILE_SLOT_HEIGHT = 280;
     private static final String ORDER_KEY = "package_order";
     private final Activity activity;
     private final SharedPreferences preferences;
@@ -66,6 +68,7 @@ public final class AppRow {
     private int heldOkCode;
     private boolean heldOkLong;
     private boolean consumeBackUp;
+    private boolean consumeUpRelease;
     private final Runnable longOk = new Runnable() {
         @Override public void run() {
             View tile = heldOkTile;
@@ -98,6 +101,7 @@ public final class AppRow {
                         state.cancelOkHold();
                         state.endMove(false, false);
                         state.consumeBackUp = false;
+                        state.consumeUpRelease = false;
                         state.updateApps();
                     } else {
                         new AppRow(activity).updateApps();
@@ -168,8 +172,8 @@ public final class AppRow {
         strip.setOrientation(LinearLayout.HORIZONTAL);
         strip.setGravity(Gravity.CENTER_VERTICAL);
         scroll.addView(strip, new HorizontalScrollView.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, 200));
-        outer.addView(scroll, new LinearLayout.LayoutParams(gridWidth, 200));
+                ViewGroup.LayoutParams.WRAP_CONTENT, TILE_SLOT_HEIGHT));
+        outer.addView(scroll, new LinearLayout.LayoutParams(gridWidth, TILE_SLOT_HEIGHT));
         right = arrow("ic_right", "More apps");
         lp = new LinearLayout.LayoutParams(25, 45);
         lp.leftMargin = 53; lp.rightMargin = 54;
@@ -214,6 +218,41 @@ public final class AppRow {
         Entry(String pkg, String label, Intent intent, Drawable icon, long version) {
             this.packageName = pkg; this.label = label; this.intent = intent;
             this.icon = icon; this.version = version;
+        }
+    }
+
+    /** The extra vertical space keeps the trash icon above the original tile. */
+    private final class Tile extends RelativeLayout {
+        final LinearLayout content;
+        final ImageView trash;
+
+        Tile(final Entry app) {
+            super(activity);
+            content = new LinearLayout(activity);
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setGravity(Gravity.CENTER);
+            content.setBackgroundResource(resource("item_view_selector", "drawable"));
+            content.setDuplicateParentStateEnabled(true);
+            RelativeLayout.LayoutParams body = new RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 200);
+            body.addRule(RelativeLayout.CENTER_VERTICAL);
+            addView(content, body);
+            trash = new ImageView(activity);
+            trash.setImageResource(android.R.drawable.ic_menu_delete);
+            trash.setColorFilter(0xffffd56b);
+            trash.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            trash.setContentDescription("Uninstall " + app.label + " (Up)");
+            trash.setFocusable(false);
+            trash.setVisibility(View.INVISIBLE);
+            RelativeLayout.LayoutParams icon = new RelativeLayout.LayoutParams(36, 32);
+            icon.addRule(RelativeLayout.CENTER_HORIZONTAL);
+            icon.topMargin = 4;
+            addView(trash, icon);
+            trash.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View view) {
+                    if (movingTile == Tile.this) requestUninstall();
+                }
+            });
         }
     }
 
@@ -281,7 +320,7 @@ public final class AppRow {
             Entry app = apps.get(i);
             View tile = tile(app);
             tile.setId(TILE_ID_BASE + i);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(tileWidth, 200);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(tileWidth, TILE_SLOT_HEIGHT);
             params.rightMargin = i == apps.size() - 1 ? 0 : gap;
             strip.addView(tile, params);
             tiles.add(tile);
@@ -302,11 +341,8 @@ public final class AppRow {
     }
 
     private View tile(final Entry app) {
-        LinearLayout tile = new LinearLayout(activity);
+        Tile tile = new Tile(app);
         tile.setTag(app);
-        tile.setOrientation(LinearLayout.VERTICAL);
-        tile.setGravity(Gravity.CENTER);
-        tile.setBackgroundResource(resource("item_view_selector", "drawable"));
         tile.setFocusable(true);
         tile.setClickable(true);
         tile.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
@@ -314,7 +350,7 @@ public final class AppRow {
         ImageView icon = new ImageView(activity);
         icon.setImageDrawable(app.icon);
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        tile.addView(icon, new LinearLayout.LayoutParams(112, 92));
+        tile.content.addView(icon, new LinearLayout.LayoutParams(112, 92));
         TextView label = new TextView(activity);
         label.setText(app.label); label.setTextColor(PURPLE); label.setTextSize(21);
         label.setGravity(Gravity.CENTER); label.setSingleLine(true);
@@ -322,16 +358,16 @@ public final class AppRow {
         LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(tileWidth - 32,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         textParams.topMargin = 16;
-        tile.addView(label, textParams);
+        tile.content.addView(label, textParams);
         TextView hint = new TextView(activity);
-        hint.setText("◀ Move ▶   ·   OK: save");
+        hint.setText(canUninstall(app) ? "◀ Move ▶ · OK: save · ↑ delete" : "◀ Move ▶   ·   OK: save");
         hint.setTextSize(16); hint.setTextColor(0xffffd56b);
         hint.setGravity(Gravity.CENTER); hint.setSingleLine(true);
         hint.setVisibility(View.GONE);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(tileWidth - 24,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         hintParams.topMargin = 8;
-        tile.addView(hint, hintParams);
+        tile.content.addView(hint, hintParams);
         tile.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View view, boolean hasFocus) {
                 label.setTextColor(hasFocus ? Color.WHITE : PURPLE);
@@ -355,8 +391,14 @@ public final class AppRow {
                     } else if (event.getAction() == KeyEvent.ACTION_UP) consumeBackUp = false;
                     return true;
                 }
-                if (movingTile != null && (keyCode == KeyEvent.KEYCODE_DPAD_UP
-                        || keyCode == KeyEvent.KEYCODE_DPAD_DOWN)) return true;
+                if (keyCode == KeyEvent.KEYCODE_DPAD_UP && (movingTile != null || consumeUpRelease)) {
+                    if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                        consumeUpRelease = true;
+                        if (event.getRepeatCount() == 0 && movingTile != null) requestUninstall();
+                    } else if (event.getAction() == KeyEvent.ACTION_UP) consumeUpRelease = false;
+                    return true;
+                }
+                if (movingTile != null && keyCode == KeyEvent.KEYCODE_DPAD_DOWN) return true;
                 if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) return false;
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
                     int direction = keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1;
@@ -423,11 +465,44 @@ public final class AppRow {
         border.setColor(0xff302746);
         border.setCornerRadius(12);
         border.setStroke(5, 0xffffd56b);
-        tile.setBackground(border);
-        ((LinearLayout) tile).getChildAt(2).setVisibility(View.VISIBLE);
+        ((Tile) tile).content.setBackground(border);
+        ((Tile) tile).content.getChildAt(2).setVisibility(View.VISIBLE);
         Entry app = (Entry) tile.getTag();
-        tile.setContentDescription("Moving " + app.label + ". Left/Right moves; OK saves; Back cancels.");
-        Toast.makeText(activity, "Move with Left/Right. OK saves; Back cancels.", Toast.LENGTH_SHORT).show();
+        ((Tile) tile).trash.setVisibility(canUninstall(app) ? View.VISIBLE : View.INVISIBLE);
+        String help = "Left/Right moves; OK saves; Back cancels."
+                + (canUninstall(app) ? " Up uninstalls after confirmation." : "");
+        tile.setContentDescription("Moving " + app.label + ". " + help);
+        Toast.makeText(activity, help, Toast.LENGTH_SHORT).show();
+    }
+
+    private boolean canUninstall(Entry app) {
+        return !"cm.aptoidetv.pt".equals(app.packageName) && !"cm.aptoide.pt".equals(app.packageName);
+    }
+
+    private void requestUninstall() {
+        if (movingTile == null) return;
+        Entry app = (Entry) movingTile.getTag();
+        // Keep the guard on the action as well as the visible icon: Up must
+        // silently do nothing for either Aptoide package, while moving works.
+        if (!canUninstall(app)) return;
+        try {
+            ApplicationInfo info = activity.getPackageManager().getApplicationInfo(app.packageName, 0);
+            if ((info.flags & (ApplicationInfo.FLAG_SYSTEM | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) return;
+            cancelOkHold();
+            endMove(false, false);
+            Intent uninstall = new Intent(Intent.ACTION_UNINSTALL_PACKAGE,
+                    Uri.parse("package:" + app.packageName));
+            uninstall.setClassName("com.android.packageinstaller",
+                    "com.android.packageinstaller.UninstallerActivity");
+            // Its existing TV confirmation dialog is the only deletion path;
+            // never call privileged silent-delete APIs from the launcher.
+            activity.startActivity(uninstall);
+        } catch (PackageManager.NameNotFoundException e) {
+            main.post(refresh);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Uninstall confirmation unavailable: " + app.packageName, e);
+            Toast.makeText(activity, "Unable to uninstall " + app.label, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void moveTile(int direction) {
@@ -475,8 +550,9 @@ public final class AppRow {
             layoutOrder();
         }
         moveStartOrder = null;
-        tile.setBackgroundResource(resource("item_view_selector", "drawable"));
-        ((LinearLayout) tile).getChildAt(2).setVisibility(View.GONE);
+        ((Tile) tile).content.setBackgroundResource(resource("item_view_selector", "drawable"));
+        ((Tile) tile).content.getChildAt(2).setVisibility(View.GONE);
+        ((Tile) tile).trash.setVisibility(View.INVISIBLE);
         tile.setContentDescription(((Entry) tile.getTag()).label);
         focusedIndex = tiles.indexOf(tile);
         reveal(focusedIndex);
