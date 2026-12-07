@@ -9,6 +9,7 @@ This project supplies patch source and local tools. It does not supply firmware,
 - [Stock launcher app row](docs/launcher.md)
 - [Split-APK installation repair](docs/installer.md)
 - [Persistent Quiet Mode](docs/quiet-mode.md)
+- [Native HDMI Game Mode with keystone correction](docs/game-mode.md)
 
 ## Supported device
 
