@@ -39,6 +39,9 @@ python k11.py features
 ```
 
 Select the required features. Separate the names with commas.
+Select source patches for this build step.
+Bundled APK features such as Aptoide use their own installation command.
+See [Aptoide TV](aptoide-tv.md) for that command.
 
 ```sh
 python k11.py build --backup local/backup --tools local/tools.json --features FEATURE_NAMES --output local/build

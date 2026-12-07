@@ -1,0 +1,8 @@
+{
+  "name": "aptoide",
+  "kind": "bundled-apk",
+  "order": 40,
+  "packages": ["cm.aptoidetv.pt"],
+  "description": "Install the bundled Aptoide TV 5.1.3 app store and allow normal installation requests.",
+  "install_command": "python k11.py aptoide install --serial PROJECTOR_IP:5555"
+}

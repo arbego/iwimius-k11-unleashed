@@ -7,7 +7,7 @@
     "quiet-mode",
     "game-mode"
   ],
-  "python_guard_tests": 26,
+  "python_guard_tests": 35,
   "signed_packages": [
     "installer",
     "launcher",
@@ -28,5 +28,6 @@
   "bundled_aptoide_tv_matches_saved_download": true,
   "bundled_aptoide_tv_original_signature": "verified",
   "aptoide_public_port_device_installation_performed": false,
+  "aptoide_cli_fake_device_tests": 9,
   "vdex_extractor_source_revision": "78f283b60ab6991fa27eeaff7d7be16409401c08"
 }

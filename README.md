@@ -42,11 +42,13 @@ Read [Setup](docs/setup.md) first. Then read [Build and install](docs/install.md
 ```sh
 python k11.py features
 python k11.py status --serial PROJECTOR_IP:5555
+python k11.py aptoide install --serial PROJECTOR_IP:5555
 ```
 
 The `status` and `backup` commands do not change the device.
 The `build` command works on local files.
-Only `install` and `rollback` change installed apps.
+The `install`, `rollback`, and `aptoide install` commands can change installed apps.
+`aptoide install` uses the bundled APK and sets its normal installation permission.
 The separate `widevine install` and `widevine rollback` commands change the vendor partition.
 
 Keep backups, tool files, personal keys, and build results in `local/`. Git excludes this directory.

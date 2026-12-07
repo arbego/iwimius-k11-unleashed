@@ -214,6 +214,10 @@ def build(backup_folder, output, tool_file, names):
     requested = list(dict.fromkeys(names))
     if not requested or any(name not in available for name in requested):
         raise K11Error('Select known features: ' + ', '.join(available))
+    for name in requested:
+        if available[name].get('kind') == 'bundled-apk':
+            raise K11Error(name + ' uses a bundled APK and needs no build. Use: ' +
+                           available[name]['install_command'])
     ordered = sorted(requested, key=lambda name: (available[name]['order'], name))
     context = Build(backup_folder, output, Tools(tool_file), ordered)
     for name in ordered:

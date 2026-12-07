@@ -20,12 +20,20 @@ Replace `PROJECTOR_IP` with the projector address.
 
 ```sh
 adb connect PROJECTOR_IP:5555
-adb -s PROJECTOR_IP:5555 install -r third_party/aptoide-tv/aptoide-tv-5.1.3.apk
-adb -s PROJECTOR_IP:5555 shell appops set cm.aptoidetv.pt REQUEST_INSTALL_PACKAGES allow
+python k11.py aptoide install --serial PROJECTOR_IP:5555 --dry-run
+python k11.py aptoide install --serial PROJECTOR_IP:5555
+python k11.py aptoide status --serial PROJECTOR_IP:5555
 ```
 
-The second command installs the single APK through ADB.
-The third command allows Aptoide to request normal Android app installations.
+The dry run checks the device and bundled file without device writes.
+The install command installs the single APK through ADB.
+It then allows Aptoide to request normal Android app installations.
+The status command reports the installed build and permission mode.
+Use `--adb PATH` or `--adb-port PORT` if your ADB setup requires them.
+
+The tool checks the supported device identity and firmware before installation.
+It verifies the bundled file's size and SHA-256 before any device write.
+It also verifies the installed APK and permission result.
 It does not grant silent installation or privileged system access.
 Android still asks for installation confirmation.
 
@@ -33,9 +41,21 @@ These commands reproduce the original installation method.
 They do not grant root access or add an autostart hook.
 Handle runtime permission requests through the app's normal prompts.
 
-`install -r` keeps app data when the same signed package is already installed.
-Android can refuse a downgrade from a newer build.
-Do not uninstall an existing store just to force this version without first reviewing its data.
+If the exact bundled build is already installed, the command keeps it and sets its installation permission.
+It preserves the app's local data.
+If another Aptoide build is installed, the command stops before it writes.
+Review that installation before you replace it with this historical version.
+If installation succeeds but the permission step fails, run status, then retry install.
+
+Aptoide appears in `python k11.py features` as a bundled APK feature.
+It uses `k11.py aptoide install` and needs no APK build step or signing key.
+
+For reference, the original manual commands were:
+
+```sh
+adb -s PROJECTOR_IP:5555 install -r third_party/aptoide-tv/aptoide-tv-5.1.3.apk
+adb -s PROJECTOR_IP:5555 shell appops set cm.aptoidetv.pt REQUEST_INSTALL_PACKAGES allow
+```
 
 ## Open
 

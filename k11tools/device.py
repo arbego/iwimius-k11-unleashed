@@ -53,7 +53,7 @@ class Device:
         return {'path': path, 'sha256': self.digest(path), 'uid': int(uid[1]),
                 'version_code': int(version[1]), 'updated_system_app': 'UPDATED_SYSTEM_APP' in info}
 
-    def check(self):
+    def check_identity(self):
         spec = profile()
         identity = {key: self.prop(key) for key in spec['identity']}
         info = self.shell('cat', '/kkmain/main_info.ini')
@@ -61,6 +61,11 @@ class Device:
         firmware = version[1].strip() if version else ''
         if identity != spec['identity'] or firmware != spec['firmware']:
             raise K11Error('This device or firmware does not match the supported K11 profile.')
+        return identity, firmware
+
+    def check(self):
+        spec = profile()
+        identity, firmware = self.check_identity()
         if 'uid=0(' not in self.shell('id', root=True):
             raise K11Error('Root access is required for this K11 profile.')
         for key, entry in spec['packages'].items():

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build app changes and install bundled L3 support for the supported K11 firmware."""
+"""Build and install app changes, Aptoide TV, and L3 support for the supported K11 firmware."""
 import argparse
 import json
 from pathlib import Path
@@ -8,18 +8,27 @@ import sys
 from k11tools.build import build, features
 from k11tools.common import K11Error
 from k11tools.device import Device, backup, install, rollback, status
-from k11tools import widevine
+from k11tools import aptoide, widevine
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest='command', required=True)
-    commands.add_parser('features', help='Show the available source patches.')
+    commands.add_parser('features', help='Show the available patches and bundled app features.')
     build_parser = commands.add_parser('build', help='Build and sign app updates from a local backup.')
     build_parser.add_argument('--backup', required=True, type=Path)
     build_parser.add_argument('--output', required=True, type=Path)
     build_parser.add_argument('--tools', required=True, type=Path)
     build_parser.add_argument('--features', required=True, help='Feature names, separated by commas.')
+    store = commands.add_parser('aptoide', help='Install the bundled Aptoide TV app store.')
+    store_commands = store.add_subparsers(dest='aptoide_command', required=True)
+    for name in ['status', 'install']:
+        item = store_commands.add_parser(name)
+        item.add_argument('--serial', required=True)
+        item.add_argument('--adb', default='adb')
+        item.add_argument('--adb-port', default=5037, type=int)
+        if name == 'install':
+            item.add_argument('--dry-run', action='store_true')
     drm = commands.add_parser('widevine', help='Install or remove the bundled Widevine L3 plugin.')
     drm_commands = drm.add_subparsers(dest='widevine_command', required=True)
     for name in ['status', 'backup', 'install', 'rollback']:
@@ -53,6 +62,12 @@ def main(argv=None):
             result = [{k: v for k, v in feature.items() if k != 'folder'} for feature in features().values()]
         elif args.command == 'build':
             result = build(args.backup, args.output, args.tools, args.features.split(','))
+        elif args.command == 'aptoide':
+            device = Device(args.serial, args.adb, args.adb_port)
+            if args.aptoide_command == 'install':
+                result = aptoide.install(device, args.dry_run)
+            else:
+                result = aptoide.status(device)
         elif args.command == 'widevine':
             device = Device(args.serial, args.adb, args.adb_port)
             if args.widevine_command == 'status':
