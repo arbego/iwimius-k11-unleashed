@@ -5,11 +5,13 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
@@ -18,6 +20,7 @@ import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewConfiguration;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -28,7 +31,11 @@ import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import org.json.JSONArray;
+import org.json.JSONException;
 
 /** A native view inside stock MainActivity; no service, overlay or hardware API. */
 public final class AppRow {
@@ -36,7 +43,9 @@ public final class AppRow {
     private static final int ROW_ID = 0x00d11001;
     private static final int TILE_ID_BASE = 0x00d11100;
     private static final int PURPLE = 0xff6a60ff;
+    private static final String ORDER_KEY = "package_order";
     private final Activity activity;
+    private final SharedPreferences preferences;
     private final LinearLayout outer;
     private final LinearLayout strip;
     private final HorizontalScrollView scroll;
@@ -51,6 +60,21 @@ public final class AppRow {
     private int firstVisible = 0;
     private int focusedIndex = 0;
     private boolean registered;
+    private View movingTile;
+    private List<View> moveStartOrder;
+    private View heldOkTile;
+    private int heldOkCode;
+    private boolean heldOkLong;
+    private boolean consumeBackUp;
+    private final Runnable longOk = new Runnable() {
+        @Override public void run() {
+            View tile = heldOkTile;
+            if (tile == null || !tile.hasFocus() || !activity.hasWindowFocus()) return;
+            heldOkLong = true;
+            tile.setPressed(false);
+            if (movingTile == null) beginMove(tile);
+        }
+    };
     private final Runnable refresh = new Runnable() {
         @Override public void run() {
             try { updateApps(); } catch (RuntimeException e) { Log.e(TAG, "Refresh failed", e); }
@@ -70,7 +94,11 @@ public final class AppRow {
                 try {
                     View old = activity.findViewById(ROW_ID);
                     if (old != null && old.getTag() instanceof AppRow) {
-                        ((AppRow) old.getTag()).updateApps();
+                        AppRow state = (AppRow) old.getTag();
+                        state.cancelOkHold();
+                        state.endMove(false, false);
+                        state.consumeBackUp = false;
+                        state.updateApps();
                     } else {
                         new AppRow(activity).updateApps();
                     }
@@ -88,6 +116,7 @@ public final class AppRow {
         if (row != null && row.getTag() instanceof AppRow) {
             AppRow state = (AppRow) row.getTag();
             state.main.removeCallbacks(state.refresh);
+            state.cancelOkHold();
             if (state.registered) {
                 try { activity.unregisterReceiver(state.packages); }
                 catch (IllegalArgumentException ignored) { }
@@ -102,6 +131,7 @@ public final class AppRow {
 
     private AppRow(Activity activity) {
         this.activity = activity;
+        preferences = activity.getSharedPreferences("k11_app_row", Context.MODE_PRIVATE);
         RelativeLayout root = (RelativeLayout) activity.findViewById(resource("mainLayout", "id"));
         View stockRows = activity.findViewById(resource("hgvLayout", "id"));
         View stockGrid = activity.findViewById(resource("hgv1", "id"));
@@ -145,10 +175,16 @@ public final class AppRow {
         lp.leftMargin = 53; lp.rightMargin = 54;
         outer.addView(right, lp);
         left.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { focus(Math.max(0, firstVisible - 4)); }
+            @Override public void onClick(View view) {
+                if (movingTile != null) moveTile(-1);
+                else focus(Math.max(0, firstVisible - 4));
+            }
         });
         right.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View view) { focus(Math.min(tiles.size() - 1, firstVisible + 4)); }
+            @Override public void onClick(View view) {
+                if (movingTile != null) moveTile(1);
+                else focus(Math.min(tiles.size() - 1, firstVisible + 4));
+            }
         });
         root.addView(outer, rowParams);
         IntentFilter filter = new IntentFilter();
@@ -205,6 +241,22 @@ public final class AppRow {
                 return order == 0 ? a.packageName.compareTo(b.packageName) : order;
             }
         });
+        // Stable sorting keeps new apps alphabetical after the saved positions.
+        final Map<String, Integer> positions = new HashMap<String, Integer>();
+        try {
+            JSONArray saved = new JSONArray(preferences.getString(ORDER_KEY, "[]"));
+            for (int i = 0; i < saved.length(); i++) {
+                String pkg = saved.optString(i, "");
+                if (!pkg.isEmpty() && !positions.containsKey(pkg)) positions.put(pkg, i);
+            }
+        } catch (JSONException e) { Log.w(TAG, "Ignoring invalid saved app order", e); }
+        Collections.sort(result, new Comparator<Entry>() {
+            @Override public int compare(Entry a, Entry b) {
+                Integer x = positions.get(a.packageName), y = positions.get(b.packageName);
+                return Integer.compare(x == null ? Integer.MAX_VALUE : x,
+                        y == null ? Integer.MAX_VALUE : y);
+            }
+        });
         return result;
     }
 
@@ -214,6 +266,10 @@ public final class AppRow {
         for (Entry app : apps) key.append(app.packageName).append(':').append(app.version)
                 .append(':').append(app.label).append(':').append(app.intent.getComponent()).append('\n');
         if (fingerprint.equals(key.toString()) && !tiles.isEmpty()) return;
+        // Package changes can remove the selected app. Discard an unconfirmed
+        // move before rebuilding; never persist a partly edited/stale list.
+        cancelOkHold();
+        endMove(false, false);
         boolean hadFocus = outer.hasFocus();
         String focusedPackage = focusedIndex < tiles.size() && tiles.get(focusedIndex).getTag() instanceof Entry
                 ? ((Entry) tiles.get(focusedIndex).getTag()).packageName : null;
@@ -223,7 +279,8 @@ public final class AppRow {
         int restore = 0;
         for (int i = 0; i < apps.size(); i++) {
             Entry app = apps.get(i);
-            View tile = tile(app, i);
+            View tile = tile(app);
+            tile.setId(TILE_ID_BASE + i);
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(tileWidth, 200);
             params.rightMargin = i == apps.size() - 1 ? 0 : gap;
             strip.addView(tile, params);
@@ -244,9 +301,8 @@ public final class AppRow {
         Log.i(TAG, "App row ready: " + apps.size() + " non-system apps; four visible; horizontal navigation");
     }
 
-    private View tile(final Entry app, final int index) {
+    private View tile(final Entry app) {
         LinearLayout tile = new LinearLayout(activity);
-        tile.setId(TILE_ID_BASE + index);
         tile.setTag(app);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
@@ -267,24 +323,58 @@ public final class AppRow {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         textParams.topMargin = 16;
         tile.addView(label, textParams);
+        TextView hint = new TextView(activity);
+        hint.setText("◀ Move ▶   ·   OK: save");
+        hint.setTextSize(16); hint.setTextColor(0xffffd56b);
+        hint.setGravity(Gravity.CENTER); hint.setSingleLine(true);
+        hint.setVisibility(View.GONE);
+        LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(tileWidth - 24,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        hintParams.topMargin = 8;
+        tile.addView(hint, hintParams);
         tile.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override public void onFocusChange(View view, boolean hasFocus) {
                 label.setTextColor(hasFocus ? Color.WHITE : PURPLE);
-                if (hasFocus) { focusedIndex = index; reveal(index); }
+                if (hasFocus) {
+                    focusedIndex = tiles.indexOf(view);
+                    reveal(focusedIndex);
+                } else {
+                    if (heldOkTile == view) cancelOkHold();
+                    if (movingTile == view) endMove(false, false);
+                }
             }
         });
         tile.setOnKeyListener(new View.OnKeyListener() {
             @Override public boolean onKey(View view, int keyCode, KeyEvent event) {
+                if (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
+                        || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER) return okKey(view, keyCode, event);
+                if (keyCode == KeyEvent.KEYCODE_BACK && (movingTile != null || consumeBackUp)) {
+                    if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                        consumeBackUp = true;
+                        endMove(false, true);
+                    } else if (event.getAction() == KeyEvent.ACTION_UP) consumeBackUp = false;
+                    return true;
+                }
+                if (movingTile != null && (keyCode == KeyEvent.KEYCODE_DPAD_UP
+                        || keyCode == KeyEvent.KEYCODE_DPAD_DOWN)) return true;
                 if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) return false;
                 if (event.getAction() == KeyEvent.ACTION_DOWN) {
-                    int next = index + (keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
-                    if (next >= 0 && next < tiles.size()) focus(next);
+                    int direction = keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1;
+                    if (movingTile != null) moveTile(direction);
+                    else focus(tiles.indexOf(view) + direction);
                 }
+                return true;
+            }
+        });
+        tile.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override public boolean onLongClick(View view) {
+                if (movingTile == null) beginMove(view);
                 return true;
             }
         });
         tile.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View view) {
+                if (movingTile != null) { endMove(true, true); return; }
                 try {
                     activity.startActivity(new Intent(app.intent).addFlags(
                             Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
@@ -295,6 +385,103 @@ public final class AppRow {
             }
         });
         return tile;
+    }
+
+    private boolean okKey(View tile, int code, KeyEvent event) {
+        if (event.getAction() == KeyEvent.ACTION_DOWN) {
+            if (heldOkTile == null) {
+                heldOkTile = tile;
+                heldOkCode = code;
+                heldOkLong = false;
+                tile.setPressed(true);
+                main.postDelayed(longOk, ViewConfiguration.getLongPressTimeout());
+            }
+        } else if (event.getAction() == KeyEvent.ACTION_UP) {
+            boolean click = heldOkTile == tile && heldOkCode == code && !heldOkLong
+                    && !event.isCanceled() && tile.hasFocus() && activity.hasWindowFocus();
+            cancelOkHold();
+            if (click) tile.performClick();
+        }
+        // Consume repeats and the release of a long hold: entering move mode
+        // must never also open the app or immediately confirm its position.
+        return true;
+    }
+
+    private void cancelOkHold() {
+        main.removeCallbacks(longOk);
+        if (heldOkTile != null) heldOkTile.setPressed(false);
+        heldOkTile = null;
+        heldOkLong = false;
+    }
+
+    private void beginMove(View tile) {
+        if (!tiles.contains(tile)) return;
+        tile.requestFocus();
+        movingTile = tile;
+        moveStartOrder = new ArrayList<View>(tiles);
+        GradientDrawable border = new GradientDrawable();
+        border.setColor(0xff302746);
+        border.setCornerRadius(12);
+        border.setStroke(5, 0xffffd56b);
+        tile.setBackground(border);
+        ((LinearLayout) tile).getChildAt(2).setVisibility(View.VISIBLE);
+        Entry app = (Entry) tile.getTag();
+        tile.setContentDescription("Moving " + app.label + ". Left/Right moves; OK saves; Back cancels.");
+        Toast.makeText(activity, "Move with Left/Right. OK saves; Back cancels.", Toast.LENGTH_SHORT).show();
+    }
+
+    private void moveTile(int direction) {
+        int index = tiles.indexOf(movingTile);
+        int next = index + direction;
+        if (index < 0 || next < 0 || next >= tiles.size()) return;
+        Collections.swap(tiles, index, next);
+        layoutOrder();
+        focusedIndex = next;
+        movingTile.requestFocus();
+        reveal(next);
+    }
+
+    private void layoutOrder() {
+        // Reorder attached children without detaching the focused view. Keeping
+        // it attached preserves the in-flight long-press key and remote focus.
+        for (int i = 0; i < tiles.size(); i++) {
+            View tile = tiles.get(i);
+            tile.setId(TILE_ID_BASE + i);
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) tile.getLayoutParams();
+            params.rightMargin = i == tiles.size() - 1 ? 0 : gap;
+            tile.setLayoutParams(params);
+            strip.bringChildToFront(tile);
+        }
+        strip.requestLayout();
+        strip.invalidate();
+    }
+
+    private void endMove(boolean save, boolean notify) {
+        if (movingTile == null) return;
+        View tile = movingTile;
+        if (save) {
+            JSONArray order = new JSONArray();
+            for (View item : tiles) order.put(((Entry) item.getTag()).packageName);
+            if (!preferences.edit().putString(ORDER_KEY, order.toString()).commit()) {
+                Toast.makeText(activity, "Could not save order. Press OK to retry.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            fingerprint = "";
+        }
+        movingTile = null;
+        if (!save && moveStartOrder != null) {
+            tiles.clear();
+            tiles.addAll(moveStartOrder);
+            layoutOrder();
+        }
+        moveStartOrder = null;
+        tile.setBackgroundResource(resource("item_view_selector", "drawable"));
+        ((LinearLayout) tile).getChildAt(2).setVisibility(View.GONE);
+        tile.setContentDescription(((Entry) tile.getTag()).label);
+        focusedIndex = tiles.indexOf(tile);
+        reveal(focusedIndex);
+        if (notify) Toast.makeText(activity, save ? "App order saved" : "Move cancelled",
+                Toast.LENGTH_SHORT).show();
     }
 
     private void focus(int index) {

@@ -12,6 +12,15 @@ The patch adds a view inside the stock launcher.
 It does not install another home app or background service.
 It keeps the stock settings buttons and remote controls.
 
+## Move an app
+
+1. Hold OK on an app tile.
+2. Use Left or Right to move the tile.
+3. Press OK to save its position.
+
+Press Back to cancel the move.
+The launcher stores the order in its private app preferences.
+
 ## Build
 
 ```sh
@@ -25,3 +34,6 @@ For all build and install steps, see [Build and install](install.md).
 App navigation, horizontal scrolling, and app launch worked with the physical remote.
 The user also checked that the signed update remains after a reboot.
 These checks used the supported K11 firmware.
+
+The reordering code was built and installed on the development device.
+A complete remote test of reordering remains with the user.
