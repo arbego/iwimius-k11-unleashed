@@ -7,10 +7,11 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
-# Only these exact, already public developer files are allowed as signing data.
-PUBLIC_SIGNING = {
+# Only these exact, already public upstream files are allowed as binary/key data.
+PUBLIC_FILES = {
     'signing/proculus/platform.pk8': 'f24056fe406bc0b609e34b8ca2b23f9bef52401712f212ad438bba976791945b',
-    'signing/proculus/platform.x509.pem': '29873cf3837dd45d61cd0e7bcb37c75306f4f2e63d7e46956c8a5640e70019e6'
+    'signing/proculus/platform.x509.pem': '29873cf3837dd45d61cd0e7bcb37c75306f4f2e63d7e46956c8a5640e70019e6',
+    'third_party/widevine/bullhead/libwvdrmengine.so': '77f9a0218aac547cbf6d88b19508671d97aa5e36ab7cf15c881026c13489073a'
 }
 BLOCKED = {'.apk', '.apks', '.xapk', '.img', '.gz', '.zip', '.jar', '.dex', '.vdex',
            '.odex', '.so', '.class', '.pk8', '.pem', '.p12', '.jks', '.keystore'}
@@ -27,9 +28,9 @@ def main():
     problems = []
     for name in filter(None, names):
         path = ROOT / name
-        if name in PUBLIC_SIGNING:
-            if hashlib.sha256(path.read_bytes()).hexdigest() != PUBLIC_SIGNING[name]:
-                problems.append(name + ': public developer file hash differs')
+        if name in PUBLIC_FILES:
+            if hashlib.sha256(path.read_bytes()).hexdigest() != PUBLIC_FILES[name]:
+                problems.append(name + ': public upstream file hash differs')
             continue
         if Path(name).parts[0] in ['local', 'build', 'dist', 'firmware', 'evidence'] or path.suffix.lower() in BLOCKED or path.name.startswith('.env'):
             problems.append(name + ': local artifact')

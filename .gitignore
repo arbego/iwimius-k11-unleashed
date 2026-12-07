@@ -26,3 +26,4 @@ __pycache__/
 *.partial
 !/signing/proculus/platform.pk8
 !/signing/proculus/platform.x509.pem
+!/third_party/widevine/bullhead/libwvdrmengine.so

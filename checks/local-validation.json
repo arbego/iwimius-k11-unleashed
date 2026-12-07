@@ -7,7 +7,7 @@
     "quiet-mode",
     "game-mode"
   ],
-  "python_guard_tests": 13,
+  "python_guard_tests": 26,
   "signed_packages": [
     "installer",
     "launcher",
@@ -17,5 +17,10 @@
   "factory_inputs_from_private_owner_backup": true,
   "device_installation_performed_for_public_port": false,
   "public_apk_or_firmware_assets": false,
+  "bundled_public_development_key_pair_matches_upstream": true,
+  "bundled_signing_apk_smoke_test": "v1, v2, v3 and stock certificate verified",
+  "bundled_widevine_library_matches_upstream": true,
+  "widevine_public_port_device_installation_performed": false,
+  "widevine_shell_syntax": "passed",
   "vdex_extractor_source_revision": "78f283b60ab6991fa27eeaff7d7be16409401c08"
 }

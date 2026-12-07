@@ -5,13 +5,17 @@ Those files remain outside Git.
 
 | Check | Result |
 | --- | --- |
-| Python deployment and rollback checks | 13 passed |
+| Python deployment and rollback checks | 26 passed |
 | Full build with all four feature names | Passed on macOS |
 | Installer, launcher, and settings APK signatures | Passed |
 | Signing certificate match | Passed |
 | ZIP alignment | Passed |
 | Original resources, manifest, and native library content | Retained |
 | Public source scan | Passed |
+| Bundled development signing pair against fresh public source | Exact match |
+| Bundled Widevine library against fresh public source | Exact match |
+| Bundled library SHA-256 and ARM32 ELF header | Passed |
+| Widevine vendor script syntax | Passed |
 
 The [local validation record](../checks/local-validation.json) contains no device identifiers or local paths.
 
@@ -26,7 +30,11 @@ They also state which user tests remain.
 The test suite uses generated local data and a fake ADB device.
 It checks changed files, wrong profiles, dry runs, and rollback.
 It also checks recovery after a lost installation reply.
+Widevine checks include compressed backups, live partition hashes, mount restrictions, and targeted rollback.
 It does not replace physical remote tests.
 
-The GitHub workflow runs source checks and Python tests.
-It does not have signing keys or a connected projector.
+The 13 app tests remain unchanged. The suite adds 13 Widevine checks.
+The source scan permits only the exact public signing pair and Widevine library hashes.
+Other keys, libraries, device backups, and private records remain excluded.
+The public Widevine installer was not run on the development projector.
+That projector already has the working library from the original installation.

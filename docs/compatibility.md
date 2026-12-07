@@ -13,6 +13,9 @@ The tools check these items before an app update:
 
 The factory APK hashes are common software values. They are not device serial numbers.
 
+The [Widevine tools](widevine.md) also check the vendor partition and original DRM libraries.
+They require a separate verified image backup before the one-file vendor change.
+
 The supported signing certificate has this SHA-256 value:
 
 ```text

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and install app changes for the supported K11 firmware."""
+"""Build app changes and install bundled L3 support for the supported K11 firmware."""
 import argparse
 import json
 from pathlib import Path
@@ -8,6 +8,7 @@ import sys
 from k11tools.build import build, features
 from k11tools.common import K11Error
 from k11tools.device import Device, backup, install, rollback, status
+from k11tools import widevine
 
 
 def main(argv=None):
@@ -19,6 +20,20 @@ def main(argv=None):
     build_parser.add_argument('--output', required=True, type=Path)
     build_parser.add_argument('--tools', required=True, type=Path)
     build_parser.add_argument('--features', required=True, help='Feature names, separated by commas.')
+    drm = commands.add_parser('widevine', help='Install or remove the bundled Widevine L3 plugin.')
+    drm_commands = drm.add_subparsers(dest='widevine_command', required=True)
+    for name in ['status', 'backup', 'install', 'rollback']:
+        item = drm_commands.add_parser(name)
+        item.add_argument('--serial', required=True)
+        item.add_argument('--adb', default='adb')
+        item.add_argument('--adb-port', default=5037, type=int)
+        if name == 'backup':
+            item.add_argument('--output', required=True, type=Path)
+        if name == 'install':
+            item.add_argument('--backup', required=True, type=Path)
+        if name in ['install', 'rollback']:
+            item.add_argument('--state', required=True, type=Path)
+            item.add_argument('--dry-run', action='store_true')
     for name in ['status', 'backup', 'install', 'rollback']:
         item = commands.add_parser(name)
         item.add_argument('--serial', required=True, help='The exact ADB serial. Connect with adb first.')
@@ -38,6 +53,16 @@ def main(argv=None):
             result = [{k: v for k, v in feature.items() if k != 'folder'} for feature in features().values()]
         elif args.command == 'build':
             result = build(args.backup, args.output, args.tools, args.features.split(','))
+        elif args.command == 'widevine':
+            device = Device(args.serial, args.adb, args.adb_port)
+            if args.widevine_command == 'status':
+                result = widevine.status(device)
+            elif args.widevine_command == 'backup':
+                result = widevine.backup(device, args.output)
+            elif args.widevine_command == 'install':
+                result = widevine.install(device, args.backup, args.state, args.dry_run)
+            else:
+                result = widevine.rollback(device, args.state, args.dry_run)
         else:
             device = Device(args.serial, args.adb, args.adb_port)
             if args.command == 'status':

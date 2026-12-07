@@ -1,0 +1,15 @@
+{
+  "repository": "TheMuppets/proprietary_vendor_lge",
+  "commit": "55da620cdee6eec27215e9e1ba499dc57856fe2b",
+  "path": "bullhead/proprietary/vendor/lib/mediadrm/libwvdrmengine.so",
+  "source": "https://github.com/TheMuppets/proprietary_vendor_lge/blob/55da620cdee6eec27215e9e1ba499dc57856fe2b/bullhead/proprietary/vendor/lib/mediadrm/libwvdrmengine.so",
+  "bytes": 1917188,
+  "sha256": "77f9a0218aac547cbf6d88b19508671d97aa5e36ab7cf15c881026c13489073a",
+  "architecture": "ARM ELF32 EABI5",
+  "reported_vendor": "Google",
+  "reported_version": "v5.1.0-android",
+  "reported_security_level": "L3",
+  "modified": false,
+  "fresh_public_download_matches": true,
+  "checked_date": "2026-12-07"
+}

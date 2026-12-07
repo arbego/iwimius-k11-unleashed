@@ -1,9 +1,10 @@
 # iWimius K11 Unleashed
 
-Add functions to the stock iWimius K11 apps. Keep the factory system files intact.
+Add functions to the stock iWimius K11 apps and enable Widevine L3.
+App updates keep the factory APK files intact. The optional L3 installation adds one vendor library.
 
-This project supplies patch source, local tools, and the published Proculus development signing pair.
-It does not supply firmware, vendor APKs, or DRM libraries.
+This project supplies patch source, local tools, the tested Widevine library, and the published Proculus development signing pair.
+It does not supply firmware images, vendor APKs, or device provisioning data.
 
 ## Features
 
@@ -11,8 +12,7 @@ It does not supply firmware, vendor APKs, or DRM libraries.
 - [Split-APK installation repair](docs/installer.md)
 - [Persistent Quiet Mode](docs/quiet-mode.md)
 - [Native HDMI Game Mode with keystone correction](docs/game-mode.md)
-
-See [Widevine L3 findings](docs/widevine.md) for the separate DRM research result.
+- [Widevine L3 support](docs/widevine.md)
 
 ## Supported device
 
@@ -42,8 +42,10 @@ python k11.py status --serial PROJECTOR_IP:5555
 The `status` and `backup` commands do not change the device.
 The `build` command works on local files.
 Only `install` and `rollback` change installed apps.
+The separate `widevine install` and `widevine rollback` commands change the vendor partition.
 
-Keep backups, tool files, signing keys, and build results in `local/`. Git excludes this directory.
+Keep backups, tool files, personal keys, and build results in `local/`. Git excludes this directory.
+The public development signing pair and the tested L3 library are already included.
 
 ## Development
 
