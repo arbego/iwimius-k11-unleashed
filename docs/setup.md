@@ -54,7 +54,7 @@ It keeps other compiler warnings as errors.
 1. Create a `local/` directory.
 2. Copy [the example tool file](../examples/tools.json) to `local/tools.json`.
 3. Set each path to your installed tool.
-4. Set the signing key and certificate paths.
+4. Keep the included Proculus signing paths for the supported firmware.
 
 Relative paths start at the tool file's directory.
 Environment variables and `~` are supported.

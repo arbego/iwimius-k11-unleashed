@@ -6,6 +6,6 @@
   "zipalign": "${ANDROID_HOME}/build-tools/34.0.0/zipalign",
   "apksigner_jar": "${ANDROID_HOME}/build-tools/34.0.0/lib/apksigner.jar",
   "vdex_extractor": "vdexExtractor/bin/vdexExtractor",
-  "signing_key": "keys/platform.pk8",
-  "signing_cert": "keys/platform.x509.pem"
+  "signing_key": "../signing/proculus/platform.pk8",
+  "signing_cert": "../signing/proculus/platform.x509.pem"
 }

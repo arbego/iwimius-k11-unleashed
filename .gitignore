@@ -24,3 +24,5 @@ __pycache__/
 *.jks
 *.keystore
 *.partial
+!/signing/proculus/platform.pk8
+!/signing/proculus/platform.x509.pem

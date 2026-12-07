@@ -1,0 +1,17 @@
+{
+  "source": "Proculus public Android development bundle",
+  "guide": "https://www.proculustech.com/uploads/file/android-lcm-development-guide-v5.4.pdf",
+  "bundle": "https://cloud.proculustech.com/index.php/s/PtBk343rzWmD6ob",
+  "download": "https://cloud.proculustech.com/index.php/s/PtBk343rzWmD6ob/download",
+  "archive_entry": "A02-4-System Signature/3128_5.1_keytool.zip",
+  "checked_date": "2026-12-07",
+  "fresh_public_download_matches": true,
+  "certificate_der_sha256": "2d370c21f5dfd553d2a796314b70925fb38adeef90864c920bbbbb12887d3522",
+  "public_key_der_sha256": "0c091d8aedbd6252e90dcfedb7816165a7806010d0c3df18fbceadd7a76ab896",
+  "files": {
+    "platform.pk8": "f24056fe406bc0b609e34b8ca2b23f9bef52401712f212ad438bba976791945b",
+    "platform.x509.pem": "29873cf3837dd45d61cd0e7bcb37c75306f4f2e63d7e46956c8a5640e70019e6"
+  },
+  "standard_aosp_platform_key": false,
+  "private_key_pair_verified": true
+}

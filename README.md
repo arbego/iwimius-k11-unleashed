@@ -2,7 +2,8 @@
 
 Add functions to the stock iWimius K11 apps. Keep the factory system files intact.
 
-This project supplies patch source and local tools. It does not supply firmware, vendor APKs, signing keys, or DRM libraries.
+This project supplies patch source, local tools, and the published Proculus development signing pair.
+It does not supply firmware, vendor APKs, or DRM libraries.
 
 ## Features
 
