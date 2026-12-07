@@ -1,0 +1,9 @@
+{
+  "name": "quiet-mode",
+  "order": 20,
+  "packages": [
+    "launcher",
+    "settings"
+  ],
+  "description": "Save Quiet Mode and restore it once after boot."
+}
