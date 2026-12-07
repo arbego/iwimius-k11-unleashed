@@ -49,6 +49,9 @@ The builder always starts from the verified factory files.
 It combines the selected features in a fixed order.
 It does not patch an unknown installed update.
 
+Select all features that you want to keep in each app.
+A new build replaces the selected app's previous update.
+
 Build results stay on your computer.
 This repository does not distribute modified vendor APKs.
 

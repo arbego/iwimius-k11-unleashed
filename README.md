@@ -4,6 +4,10 @@ Add functions to the stock iWimius K11 apps. Keep the factory system files intac
 
 This project supplies patch source and local tools. It does not supply firmware, vendor APKs, signing keys, or DRM libraries.
 
+## Features
+
+- [Stock launcher app row](docs/launcher.md)
+
 ## Supported device
 
 | Item | Supported value |

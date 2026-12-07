@@ -1,0 +1,8 @@
+{
+  "name": "launcher",
+  "order": 10,
+  "packages": [
+    "launcher"
+  ],
+  "description": "Add a row of installed user apps to the stock launcher."
+}

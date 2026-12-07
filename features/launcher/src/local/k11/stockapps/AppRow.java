@@ -1,0 +1,318 @@
+package local.k11.stockapps;
+
+import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.TextUtils;
+import android.util.Log;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.text.Collator;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+
+/** A native view inside stock MainActivity; no service, overlay or hardware API. */
+public final class AppRow {
+    private static final String TAG = "K11AppRow";
+    private static final int ROW_ID = 0x00d11001;
+    private static final int TILE_ID_BASE = 0x00d11100;
+    private static final int PURPLE = 0xff6a60ff;
+    private final Activity activity;
+    private final LinearLayout outer;
+    private final LinearLayout strip;
+    private final HorizontalScrollView scroll;
+    private final ImageView left;
+    private final ImageView right;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final List<View> tiles = new ArrayList<View>();
+    private final int gridWidth;
+    private final int tileWidth;
+    private final int gap = 32;
+    private String fingerprint = "";
+    private int firstVisible = 0;
+    private int focusedIndex = 0;
+    private boolean registered;
+    private final Runnable refresh = new Runnable() {
+        @Override public void run() {
+            try { updateApps(); } catch (RuntimeException e) { Log.e(TAG, "Refresh failed", e); }
+        }
+    };
+    private final BroadcastReceiver packages = new BroadcastReceiver() {
+        @Override public void onReceive(Context context, Intent intent) {
+            main.removeCallbacks(refresh);
+            main.postDelayed(refresh, 250);
+        }
+    };
+
+    public static void onResume(final Activity activity) {
+        activity.getWindow().getDecorView().post(new Runnable() {
+            @Override public void run() {
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                try {
+                    View old = activity.findViewById(ROW_ID);
+                    if (old != null && old.getTag() instanceof AppRow) {
+                        ((AppRow) old.getTag()).updateApps();
+                    } else {
+                        new AppRow(activity).updateApps();
+                    }
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "App row unavailable; stock controls retained", e);
+                } catch (LinkageError e) {
+                    Log.e(TAG, "App row linkage unavailable; stock controls retained", e);
+                }
+            }
+        });
+    }
+
+    public static void onDestroy(Activity activity) {
+        View row = activity.findViewById(ROW_ID);
+        if (row != null && row.getTag() instanceof AppRow) {
+            AppRow state = (AppRow) row.getTag();
+            state.main.removeCallbacks(state.refresh);
+            if (state.registered) {
+                try { activity.unregisterReceiver(state.packages); }
+                catch (IllegalArgumentException ignored) { }
+                state.registered = false;
+            }
+        }
+    }
+
+    private int resource(String name, String type) {
+        return activity.getResources().getIdentifier(name, type, activity.getPackageName());
+    }
+
+    private AppRow(Activity activity) {
+        this.activity = activity;
+        RelativeLayout root = (RelativeLayout) activity.findViewById(resource("mainLayout", "id"));
+        View stockRows = activity.findViewById(resource("hgvLayout", "id"));
+        View stockGrid = activity.findViewById(resource("hgv1", "id"));
+        if (root == null || stockRows == null || stockGrid == null) {
+            throw new IllegalStateException("Expected K11 stock layout missing");
+        }
+        gridWidth = stockGrid.getLayoutParams().width > 0 ? stockGrid.getLayoutParams().width : 1576;
+        tileWidth = (gridWidth - 3 * gap) / 4;
+        outer = new LinearLayout(activity);
+        outer.setId(ROW_ID);
+        outer.setTag(this);
+        outer.setOrientation(LinearLayout.HORIZONTAL);
+        outer.setGravity(Gravity.CENTER);
+        outer.setBackgroundResource(resource("hg_bg", "drawable"));
+        outer.setClipChildren(true);
+        RelativeLayout.LayoutParams rowParams = new RelativeLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 280);
+        rowParams.leftMargin = 40;
+        rowParams.rightMargin = 40;
+        rowParams.addRule(RelativeLayout.ABOVE, stockRows.getId());
+
+        left = arrow("ic_left", "Previous apps");
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(25, 45);
+        lp.leftMargin = 54; lp.rightMargin = 53;
+        outer.addView(left, lp);
+        scroll = new HorizontalScrollView(activity);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setFillViewport(false);
+        scroll.setFocusable(false);
+        scroll.setClipToPadding(true);
+        scroll.setSmoothScrollingEnabled(true);
+        strip = new LinearLayout(activity);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        scroll.addView(strip, new HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, 200));
+        outer.addView(scroll, new LinearLayout.LayoutParams(gridWidth, 200));
+        right = arrow("ic_right", "More apps");
+        lp = new LinearLayout.LayoutParams(25, 45);
+        lp.leftMargin = 53; lp.rightMargin = 54;
+        outer.addView(right, lp);
+        left.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { focus(Math.max(0, firstVisible - 4)); }
+        });
+        right.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) { focus(Math.min(tiles.size() - 1, firstVisible + 4)); }
+        });
+        root.addView(outer, rowParams);
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_PACKAGE_ADDED);
+        filter.addAction(Intent.ACTION_PACKAGE_REMOVED);
+        filter.addAction(Intent.ACTION_PACKAGE_REPLACED);
+        filter.addAction(Intent.ACTION_PACKAGE_CHANGED);
+        filter.addDataScheme("package");
+        activity.registerReceiver(packages, filter);
+        registered = true;
+    }
+
+    private ImageView arrow(String drawable, String description) {
+        ImageView view = new ImageView(activity);
+        view.setImageResource(resource(drawable, "drawable"));
+        view.setContentDescription(description);
+        view.setFocusable(false);
+        return view;
+    }
+
+    private static final class Entry {
+        final String packageName;
+        final String label;
+        final Intent intent;
+        final Drawable icon;
+        final long version;
+        Entry(String pkg, String label, Intent intent, Drawable icon, long version) {
+            this.packageName = pkg; this.label = label; this.intent = intent;
+            this.icon = icon; this.version = version;
+        }
+    }
+
+    private List<Entry> installedApps() {
+        PackageManager pm = activity.getPackageManager();
+        List<Entry> result = new ArrayList<Entry>();
+        for (ApplicationInfo app : pm.getInstalledApplications(0)) {
+            if (!app.enabled || (app.flags & (ApplicationInfo.FLAG_SYSTEM
+                    | ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0) continue;
+            Intent intent = pm.getLeanbackLaunchIntentForPackage(app.packageName);
+            if (intent == null) intent = pm.getLaunchIntentForPackage(app.packageName);
+            if (intent == null) continue;
+            try {
+                PackageInfo info = pm.getPackageInfo(app.packageName, 0);
+                String label = String.valueOf(pm.getApplicationLabel(app));
+                if ("com.netflix.ninja".equals(app.packageName)) label = "Netflix TV";
+                result.add(new Entry(app.packageName, label, intent,
+                        pm.getApplicationIcon(app), info.getLongVersionCode()));
+            } catch (PackageManager.NameNotFoundException ignored) { }
+        }
+        final Collator collator = Collator.getInstance();
+        Collections.sort(result, new Comparator<Entry>() {
+            @Override public int compare(Entry a, Entry b) {
+                int order = collator.compare(a.label, b.label);
+                return order == 0 ? a.packageName.compareTo(b.packageName) : order;
+            }
+        });
+        return result;
+    }
+
+    private void updateApps() {
+        List<Entry> apps = installedApps();
+        StringBuilder key = new StringBuilder();
+        for (Entry app : apps) key.append(app.packageName).append(':').append(app.version)
+                .append(':').append(app.label).append(':').append(app.intent.getComponent()).append('\n');
+        if (fingerprint.equals(key.toString()) && !tiles.isEmpty()) return;
+        boolean hadFocus = outer.hasFocus();
+        String focusedPackage = focusedIndex < tiles.size() && tiles.get(focusedIndex).getTag() instanceof Entry
+                ? ((Entry) tiles.get(focusedIndex).getTag()).packageName : null;
+        strip.removeAllViews();
+        tiles.clear();
+        firstVisible = 0;
+        int restore = 0;
+        for (int i = 0; i < apps.size(); i++) {
+            Entry app = apps.get(i);
+            View tile = tile(app, i);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(tileWidth, 200);
+            params.rightMargin = i == apps.size() - 1 ? 0 : gap;
+            strip.addView(tile, params);
+            tiles.add(tile);
+            if (app.packageName.equals(focusedPackage)) restore = i;
+        }
+        if (apps.isEmpty()) {
+            TextView empty = new TextView(activity);
+            empty.setText("No installed apps"); empty.setTextSize(21); empty.setTextColor(Color.WHITE);
+            empty.setGravity(Gravity.CENTER);
+            strip.addView(empty, new LinearLayout.LayoutParams(gridWidth, 200));
+        }
+        fingerprint = key.toString();
+        focusedIndex = restore;
+        scroll.scrollTo(0, 0);
+        arrows();
+        if (hadFocus && !tiles.isEmpty()) focus(restore);
+        Log.i(TAG, "App row ready: " + apps.size() + " non-system apps; four visible; horizontal navigation");
+    }
+
+    private View tile(final Entry app, final int index) {
+        LinearLayout tile = new LinearLayout(activity);
+        tile.setId(TILE_ID_BASE + index);
+        tile.setTag(app);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER);
+        tile.setBackgroundResource(resource("item_view_selector", "drawable"));
+        tile.setFocusable(true);
+        tile.setClickable(true);
+        tile.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        tile.setContentDescription(app.label);
+        ImageView icon = new ImageView(activity);
+        icon.setImageDrawable(app.icon);
+        icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        tile.addView(icon, new LinearLayout.LayoutParams(112, 92));
+        TextView label = new TextView(activity);
+        label.setText(app.label); label.setTextColor(PURPLE); label.setTextSize(21);
+        label.setGravity(Gravity.CENTER); label.setSingleLine(true);
+        label.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams textParams = new LinearLayout.LayoutParams(tileWidth - 32,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        textParams.topMargin = 16;
+        tile.addView(label, textParams);
+        tile.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override public void onFocusChange(View view, boolean hasFocus) {
+                label.setTextColor(hasFocus ? Color.WHITE : PURPLE);
+                if (hasFocus) { focusedIndex = index; reveal(index); }
+            }
+        });
+        tile.setOnKeyListener(new View.OnKeyListener() {
+            @Override public boolean onKey(View view, int keyCode, KeyEvent event) {
+                if (keyCode != KeyEvent.KEYCODE_DPAD_LEFT && keyCode != KeyEvent.KEYCODE_DPAD_RIGHT) return false;
+                if (event.getAction() == KeyEvent.ACTION_DOWN) {
+                    int next = index + (keyCode == KeyEvent.KEYCODE_DPAD_LEFT ? -1 : 1);
+                    if (next >= 0 && next < tiles.size()) focus(next);
+                }
+                return true;
+            }
+        });
+        tile.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View view) {
+                try {
+                    activity.startActivity(new Intent(app.intent).addFlags(
+                            Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED));
+                } catch (RuntimeException e) {
+                    Log.w(TAG, "App launch unavailable: " + app.packageName, e);
+                    Toast.makeText(activity, "Unable to open " + app.label, Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+        return tile;
+    }
+
+    private void focus(int index) {
+        if (index >= 0 && index < tiles.size()) tiles.get(index).requestFocus();
+    }
+
+    private void reveal(int index) {
+        if (index < firstVisible) firstVisible = index;
+        if (index >= firstVisible + 4) firstVisible = index - 3;
+        firstVisible = Math.max(0, Math.min(firstVisible, Math.max(0, tiles.size() - 4)));
+        scroll.smoothScrollTo(firstVisible * (tileWidth + gap), 0);
+        arrows();
+    }
+
+    private void arrows() {
+        left.setAlpha(firstVisible > 0 ? 1.0f : 0.25f);
+        right.setAlpha(firstVisible + 4 < tiles.size() ? 1.0f : 0.25f);
+        left.setVisibility(tiles.size() > 4 ? View.VISIBLE : View.INVISIBLE);
+        right.setVisibility(tiles.size() > 4 ? View.VISIBLE : View.INVISIBLE);
+    }
+}
