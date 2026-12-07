@@ -96,7 +96,7 @@ class Build:
         dex = work / 'dex'
         dex.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(source) as archive:
-            names = [name for name in archive.namelist() if re.fullmatch(r'classes(?:[2-9]|[1-9]\d+)?.dex', name)]
+            names = [name for name in archive.namelist() if re.fullmatch(r'classes(?:[2-9]|[1-9]\d+)?\.dex', name)]
             for name in names:
                 (dex / name).write_bytes(archive.read(name))
         if not names:
@@ -160,7 +160,7 @@ class Build:
                 classes, output = package['work'] / 'java-classes', package['work'] / 'java-dex'
                 classes.mkdir()
                 output.mkdir()
-                run([self.tools.javac, '--release', '8', '-cp', self.tools.android_jar, '-d', classes,
+                run([self.tools.javac, '--release', '8', '-encoding', 'UTF-8', '-cp', self.tools.android_jar, '-d', classes,
                      *self.java_sources[key]])
                 self.tools.java_tool('com.android.tools.r8.D8', '--release', '--min-api', '28',
                                      '--lib', self.tools.android_jar, '--output', output, *sorted(classes.rglob('*.class')))

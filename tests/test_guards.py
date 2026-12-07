@@ -27,6 +27,10 @@ class FakeDevice:
     def properties(self):
         return dict(self.props)
 
+    def setprop(self, key, value):
+        self.writes.append(('setprop', key, value))
+        self.props[key] = value
+
     def install(self, apk):
         self.writes.append(('install', str(apk)))
         self.current_state.update(path='/data/app/test.apk', sha256=sha(apk), updated_system_app=True)
@@ -114,6 +118,63 @@ class DeploymentGuards(unittest.TestCase):
         device = Device('test-device')
         with self.assertRaises(K11Error):
             device.setprop('persist.sys.keystone.enable', 'false')
+
+    def test_backup_from_another_device_is_refused(self):
+        self.device.serial = 'another-device'
+        with self.assertRaises(K11Error):
+            install(self.device, self.backup, self.build, self.state)
+        self.assertFalse(self.device.writes)
+
+    def test_wrong_signing_profile_is_refused(self):
+        from k11tools.common import read_json
+        report = read_json(self.build / 'build.json')
+        report['certificate_sha256'] = 'another-certificate'
+        write_json(self.build / 'build.json', report)
+        with self.assertRaises(K11Error):
+            install(self.device, self.backup, self.build, self.state)
+        self.assertFalse(self.device.writes)
+
+    def test_rollback_restores_an_existing_app_update(self):
+        from k11tools.common import read_json
+        previous = self.backup / 'previous.apk'
+        previous.write_bytes(b'previous installed update')
+        manifest = read_json(self.backup / 'backup.json')
+        manifest['packages']['test']['current'] = {'file': 'previous.apk', 'path': '/data/app/previous.apk',
+                                                   'sha256': sha(previous)}
+        write_json(self.backup / 'backup.json', manifest)
+        self.device.current_state.update(path='/data/app/previous.apk', sha256=sha(previous), updated_system_app=True)
+        install(self.device, self.backup, self.build, self.state)
+        rollback(self.device, self.state)
+        self.assertEqual(self.device.writes[-1], ('install', str(previous.resolve())))
+        self.assertEqual(self.device.current_state['sha256'], sha(previous))
+
+    def test_lost_install_reply_can_be_rolled_back(self):
+        from k11tools.common import read_json
+        real_install = self.device.install
+        def lost_reply(apk):
+            real_install(apk)
+            raise K11Error('The ADB reply was lost.')
+        self.device.install = lost_reply
+        with self.assertRaises(K11Error):
+            install(self.device, self.backup, self.build, self.state)
+        self.assertEqual(read_json(self.state)['phase'], 'review_required')
+        rollback(self.device, self.state)
+        self.assertEqual(self.device.current_state['sha256'], self.spec['packages']['test']['apk_sha256'])
+
+    def test_quiet_metadata_is_seeded_without_changing_runtime(self):
+        from k11tools.common import read_json
+        report = read_json(self.build / 'build.json')
+        report['features'] = ['quiet-mode']
+        write_json(self.build / 'build.json', report)
+        self.device.props.update({'persist.sys.k11.quiet_mode': '', 'sys.k11.quiet.restore_done': '',
+                                  'yaber.silent.mode': '0'})
+        original = dict(self.device.props)
+        install(self.device, self.backup, self.build, self.state)
+        self.assertEqual(self.device.props['persist.sys.k11.quiet_mode'], '0')
+        self.assertEqual(self.device.props['sys.k11.quiet.restore_done'], '1')
+        self.assertEqual(self.device.props['yaber.silent.mode'], '0')
+        rollback(self.device, self.state)
+        self.assertEqual(self.device.props, original)
 
 
 if __name__ == '__main__':

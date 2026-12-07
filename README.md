@@ -11,6 +11,8 @@ This project supplies patch source and local tools. It does not supply firmware,
 - [Persistent Quiet Mode](docs/quiet-mode.md)
 - [Native HDMI Game Mode with keystone correction](docs/game-mode.md)
 
+See [Widevine L3 findings](docs/widevine.md) for the separate DRM research result.
+
 ## Supported device
 
 | Item | Supported value |
@@ -53,3 +55,5 @@ The guides use short sentences, active verbs, and one instruction per step.
 They aim to follow ASD-STE100 where practical.
 Technical names and command syntax remain unchanged.
 This is not a certified STE translation.
+
+See [Verification](docs/verification.md) for completed checks and test limits.

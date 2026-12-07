@@ -11,7 +11,8 @@ The full build was checked on macOS. Linux and WSL builds still need user checks
 3. Install Android ADB.
 4. Install Android platform 28 and build tools 34.0.0.
 5. Get the JADX 1.5.6 all-in-one JAR.
-6. Build vdexExtractor with support for VDEX 019.
+6. Install Clang, Make, and zlib development files.
+7. Build vdexExtractor with support for VDEX 019.
 
 Use the instructions from each upstream project:
 
@@ -33,6 +34,20 @@ The supported JADX JAR has this SHA-256 value:
 
 This exact JAR supplies the smali tools, dexlib2, and D8 used by the build.
 The builder rejects a different JAR.
+
+## Build vdexExtractor
+
+Use the source revision checked during development:
+
+```sh
+git clone https://github.com/anestisb/vdexExtractor.git local/vdexExtractor
+git -C local/vdexExtractor checkout 78f283b60ab6991fa27eeaff7d7be16409401c08
+python tools/build_vdex.py --source local/vdexExtractor
+```
+
+The helper keeps the upstream source unchanged.
+It allows one known prototype warning with current Clang.
+It keeps other compiler warnings as errors.
 
 ## Set the local paths
 
